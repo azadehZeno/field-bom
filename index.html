@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5d3b">
+<title>Field BOM</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<base target="_top">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:17px;color:#1f2328;background:#f4f6f8;-webkit-text-size-adjust:100%}
+header{background:#0b5d3b;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header b{font-size:19px}
+header a{color:#fff;font-size:15px;text-decoration:underline;cursor:pointer}
+main{padding:12px;max-width:720px;margin:0 auto;padding-bottom:110px}
+.hide{display:none!important}
+.card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-weight:bold;margin:10px 0 6px}
+input,select{width:100%;font-size:20px;padding:12px;border:2px solid #c4cbd3;border-radius:8px;background:#fff;color:#1f2328}
+input:focus,select:focus{outline:none;border-color:#0b5d3b}
+button{font-size:18px;padding:14px 16px;border-radius:8px;border:0;background:#0b5d3b;color:#fff;font-weight:bold;cursor:pointer;width:100%;margin-top:12px}
+button.sec{background:#fff;color:#0b5d3b;border:2px solid #0b5d3b}
+button.warn{background:#9a3412}
+button:disabled{opacity:.45}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1}
+.chips{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.chip{flex:1;min-width:60px;text-align:center;padding:10px 4px;border:2px solid #0b5d3b;border-radius:20px;color:#0b5d3b;font-weight:bold;cursor:pointer;background:#fff}
+.chip.on{background:#0b5d3b;color:#fff}
+.job{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #e5e8eb;cursor:pointer;background:#fff}
+.job:active{background:#eef7f1}
+.job .n{font-size:21px;font-weight:bold}
+.job>div:first-child{flex:1;min-width:0;padding-right:8px}
+.job .p{font-size:14px;color:#57606a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mine{background:#fff;border-radius:10px;padding:10px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mine .chg{display:flex;align-items:center;gap:10px}
+.mine .chg>div{flex:1;min-width:0}
+.mine button{width:auto;margin-top:0;padding:10px 14px;font-size:16px}
+.job .d{color:#57606a;font-size:15px;text-align:right}
+.list{border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.muted{color:#57606a;font-size:15px}
+.err{color:#b42318;font-weight:bold;margin-top:10px}
+.ok{color:#0b5d3b;font-weight:bold}
+.tabs{display:flex;position:sticky;top:50px;z-index:4;background:#f4f6f8;padding-bottom:8px}
+.tab{flex:1;text-align:center;padding:13px 4px;font-weight:bold;border-bottom:4px solid #c4cbd3;cursor:pointer;color:#57606a}
+.tab.on{border-color:#0b5d3b;color:#0b5d3b}
+.sec-h{background:#e8eaed;padding:8px 12px;font-weight:bold;font-size:15px;color:#3d4650;text-transform:uppercase}
+.it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eef0f2;background:#fff}
+.it .nm{flex:1;min-width:0}
+.it .nm div:first-child{font-weight:bold}
+.it .ty{color:#57606a;font-size:14px}
+.it .q{font-size:20px;font-weight:bold;min-width:56px;text-align:right}
+.it input{width:96px;font-size:20px;padding:10px;text-align:center}
+.it.changed{background:#eef7f1}
+.it .was{font-size:13px;color:#57606a;text-align:right;min-width:60px}
+.zero .q{color:#9aa4ae;font-weight:normal}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d8dde3;padding:8px 12px 12px;z-index:6}
+.bar>div{max-width:720px;margin:0 auto}
+.bar button{margin-top:6px}
+.sw{display:flex;align-items:center;gap:8px;font-size:15px;margin:4px 0 8px}
+.sw input{width:22px;height:22px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal .box{background:#fff;width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px}
+.chg{padding:10px 0;border-bottom:1px solid #eef0f2}
+.chg b{font-size:19px}
+.big{color:#9a3412;font-weight:bold}
+.big input{width:24px;height:24px;vertical-align:middle}
+#busy{position:fixed;inset:0;background:rgba(255,255,255,.7);z-index:30;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:19px}
+#toast{position:fixed;left:12px;right:12px;bottom:120px;background:#1f2328;color:#fff;padding:12px 14px;border-radius:8px;z-index:25;text-align:center}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;background:#e8eaed;font-size:13px;font-weight:bold;margin-left:6px}
+.pill.w{background:#fde7d9;color:#9a3412}
+footer{text-align:center;color:#9aa4ae;font-size:12px;margin:16px 0}
+</style>
+</head>
+<body>
+<header><b id="hTitle">Field BOM</b><span id="hRight"></span></header>
+<main>
+
+<section id="sSign" class="hide">
+  <div class="card">
+    <div class="muted">Sign in once on this phone. It stays signed in for 30 days.</div>
+    <label for="inName">Your name</label>
+    <select id="inName"><option value="">Loading names...</option></select>
+    <div class="muted" style="margin-top:6px">Not on the list? Ask the office to add you.</div>
+    <label for="inPin">Your 6-digit PIN</label>
+    <input id="inPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off">
+    <button id="btSign">Sign in</button>
+    <div id="signErr" class="err"></div>
+  </div>
+</section>
+
+<section id="sJobs" class="hide">
+  <div class="card">
+    <label for="inJob">Job number or project name</label>
+    <div class="row2"><input id="inJob" type="search" autocomplete="off" placeholder="Job number or part of the name" maxlength="60"><button id="btOpen" style="margin-top:0;flex:0 0 96px">Open</button></div>
+    <div id="jobErr" class="err"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="muted" id="listNote" style="margin:4px 2px 8px"></div>
+  <div class="list" id="jobList"></div>
+  <div id="outboxNote" class="card hide"></div>
+</section>
+
+<section id="sJob" class="hide">
+  <div class="card" id="jobHead"></div>
+  <div class="mine hide" id="mineBox"></div>
+  <div class="tabs"><div class="tab on" id="tBom">BOM</div><div class="tab" id="tUsed">What I used</div></div>
+  <label class="sw"><input type="checkbox" id="hideZero" checked> Hide rows at 0</label>
+  <div id="pBom" class="list"></div>
+  <div id="pUsed" class="list hide"></div>
+  <div class="muted" id="usedHelp" style="margin:10px 2px">Type a number only where you used a different amount. A box left empty keeps the BOM number. Type 0 if you used none.</div>
+</section>
+
+<section id="sDone" class="hide">
+  <div class="card" id="doneBox"></div>
+  <button id="btBack">Back to the job list</button>
+</section>
+
+<footer id="foot"></footer>
+</main>
+
+<div class="bar hide" id="bar"><div>
+  <button id="btReview" disabled>Check and apply</button>
+  <button id="btExact" class="sec">Used exactly as the BOM</button>
+</div></div>
+
+<div class="modal hide" id="mReview"><div class="box">
+  <div style="font-size:20px;font-weight:bold">Check your numbers</div>
+  <div class="muted" id="revSub"></div>
+  <div id="revList"></div>
+  <div id="revErr" class="err"></div>
+  <button id="btApply">Apply to the BOM</button>
+  <button id="btRevBack" class="sec">Go back and edit</button>
+</div></div>
+
+<div id="busy" class="hide">Working...</div>
+<div id="toast" class="hide"></div>
+
+<script>
+var S = { token: '', name: '', jobs: [], branch: 'All', job: null, draft: {}, tab: 'bom', today: '', q: '', inflight: {} };
+var LIST_ROWS = 100;
+var API = 'https:' + '/' + '/script.google.com/macros/s/AKfycbxamNwB5TImvb_WjUimaup4IF36gKxByzLKktdv-lhx1mp9o91Y0do6FAiWU1wy9BI8/exec';
+var DEC_RE = /rodent|mesh|wire|cable|conduit|metre|meter/i;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function store(k, v) { try { if (v === null) localStorage.removeItem('fb.' + k); else localStorage.setItem('fb.' + k, JSON.stringify(v)); } catch (e) {} }
+function load(k, d) { try { var v = localStorage.getItem('fb.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function show(id) { ['sSign', 'sJobs', 'sJob', 'sDone'].forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); $('bar').classList.toggle('hide', id !== 'sJob' || !!(S.job && S.job.readOnly)); window.scrollTo(0, 0); }
+function busy(on, txt) { $('busy').textContent = txt || 'Working...'; $('busy').classList.toggle('hide', !on); }
+function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add('hide'); }, 3500); }
+function num(v) { var n = Number(String(v === undefined || v === null ? '' : v).replace(/,/g, '')); return (v === '' || isNaN(n)) ? 0 : n; }
+function fmt(v) { if (v === '' || v === undefined || v === null) return '0'; return String(Math.round(num(v) * 1000) / 1000); }
+function isNet(e) { return /network|connection|http 0|timed out|failed to fetch|offline/i.test(String(e && e.message || e)); }
+function uuid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+function niceDate(d) {
+  if (!d) return 'no date';
+  var p = d.split('-'), dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getMonth()] + ' ' + dt.getDate();
+}
+function dayDiff(d) { if (!d) return 9999; var a = new Date(d + 'T12:00:00'), b = new Date(S.today + 'T12:00:00'); return Math.round((a - b) / 86400000); }
+
+/* Inside Google (the old link) the page uses google.script.run. On GitHub Pages it posts to the same
+   Apps Script with no Google sign-in, so phones signed into a personal Gmail work too. */
+function call(fn, args, ok, fail) {
+  var onFail = function (e) {
+    if ((e && e.signin) || /sign in again/i.test(String(e && e.message))) { signOut(true); return; }
+    if (fail) fail(e); else { busy(false); toast(String(e && e.message || e)); }
+  };
+  if (window.google && google.script && google.script.run) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(onFail);
+    r[fn].apply(r, args);
+    return;
+  }
+  var ctl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
+  fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    credentials: 'omit', redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+    .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
+    .then(function (j) {
+      clearTimeout(timer);
+      if (j.ok) { ok(j.data); return; }
+      var e = new Error(j.err); e.signin = j.signin; onFail(e);
+    }, function (e) { clearTimeout(timer); onFail(new Error('network: ' + (e && e.message || e))); });
+}
+
+function header() {
+  if (S.token) $('hRight').innerHTML = esc(S.name) + ' &middot; <a id="aOut">Sign out</a>';
+  else $('hRight').innerHTML = '';
+  var a = $('aOut'); if (a) a.onclick = function () { if (confirm('Sign out of this phone?')) signOut(false); };
+}
+
+function signOut(expired) {
+  S.token = ''; store('token', null); store('name', null); header(); show('sSign'); busy(false); loadNames();
+  if (expired) $('signErr').textContent = 'Please sign in again.';
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  S.token = load('token', ''); S.name = load('name', '');
+  var cached = load('jobs', null);
+  header();
+  if (!S.token) { show('sSign'); loadNames(); return; }
+  if (cached) { S.jobs = cached.jobs; S.today = cached.today; renderJobs(); show('sJobs'); } else { show('sJobs'); $('listNote').textContent = 'Loading jobs...'; }
+  call('fbBoot', [S.token], function (b) {
+    $('foot').textContent = b.version + (b.mode === 'TEST' ? ' · TEST MODE: changes go to a test copy only' : '');
+    if (b.signin) { signOut(true); return; }
+    S.name = b.name; store('name', b.name); header();
+    S.jobs = b.jobs; S.today = b.today;
+    store('jobs', { jobs: b.jobs.map(function (j) { return j.slice(0, 4); }), today: b.today });
+    renderJobs(); flushOutbox();
+  }, function (e) { $('listNote').textContent = isNet(e) ? 'No signal. Showing the last job list on this phone.' : String(e.message || e); });
+}
+
+/* ---------- sign in ---------- */
+/* The list shows first name and last initial (the page is public). The last name picked on this phone is chosen again. */
+function fillNames(list) {
+  var last = load('lastName', '');
+  $('inName').innerHTML = '<option value="">' + (list.length ? 'Pick your name' : 'No names yet. Ask the office.') + '</option>' +
+    list.map(function (n) { return '<option value="' + esc(n) + '"' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+}
+function loadNames() {
+  var had = load('names', null);
+  if (had) fillNames(had);
+  call('fbSignInNames', [], function (r) { store('names', r.names); fillNames(r.names); }, function (e) {
+    if (!had) $('inName').innerHTML = '<option value="">' + (isNet(e) ? 'No signal. Tap Sign in to try again.' : 'Names did not load. Tap Sign in to try again.') + '</option>';
+  });
+}
+$('inName').onchange = function () { if ($('inName').value) $('inPin').focus(); };
+$('btSign').onclick = function () {
+  var n = $('inName').value, p = $('inPin').value.trim();
+  $('signErr').textContent = '';
+  if ($('inName').options.length < 2) { loadNames(); return; }
+  if (!n || !/^\d{6}$/.test(p)) { $('signErr').textContent = 'Pick your name and type your 6-digit PIN.'; return; }
+  busy(true, 'Signing in...');
+  call('fbSignIn', [n, p], function (r) {
+    busy(false);
+    if (!r.ok) { $('signErr').textContent = r.msg; $('inPin').value = ''; return; }
+    S.token = r.token; S.name = r.name; store('token', r.token); store('name', r.name); store('lastName', n);
+    $('inPin').value = ''; boot();
+  }, function (e) { busy(false); $('signErr').textContent = isNet(e) ? 'No signal. Try again when you have signal.' : String(e.message || e); });
+};
+$('inPin').onkeydown = function (e) { if (e.key === 'Enter') $('btSign').click(); };
+
+/* ---------- job list ---------- */
+function renderJobs() {
+  var chips = ['All', 'CGY', 'EDM', 'GTA'];
+  $('chips').innerHTML = chips.map(function (c) { return '<div class="chip' + (S.branch === c ? ' on' : '') + '" data-b="' + c + '">' + c + '</div>'; }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (el) { el.onclick = function () { S.branch = el.getAttribute('data-b'); renderJobs(); }; });
+  var q = S.q.toLowerCase().replace(/\s+/g, ' ').trim();
+  var list = S.jobs.filter(function (j) {
+    if (S.branch !== 'All' && j[1] !== S.branch) return false;
+    return !q || String(j[4] || '').toLowerCase().indexOf(q) > -1 || (/^\d+$/.test(q) && String(j[0]).indexOf(q) > -1);
+  });
+  list.sort(function (a, b) { return Math.abs(dayDiff(a[2])) - Math.abs(dayDiff(b[2])) || dayDiff(a[2]) - dayDiff(b[2]); });
+  var total = list.length;
+  list = list.slice(0, LIST_ROWS);
+  var where = S.branch === 'All' ? 'every branch' : S.branch;
+  $('listNote').textContent = q ? (total > LIST_ROWS ? 'Closest ' + LIST_ROWS + ' of ' + total : total) + ' job' + (total === 1 ? '' : 's') + ' matching "' + S.q.trim() + '" in ' + where + ', closest start dates first.'
+    : total + ' jobs in ' + where + '. Showing the ' + Math.min(total, LIST_ROWS) + ' closest to today. Search above to find any job by number or project name.';
+  $('jobList').innerHTML = list.map(function (j) {
+    var d = dayDiff(j[2]);
+    var when = d === 0 ? 'Today' : (d === 1 ? 'Tomorrow' : (d === -1 ? 'Yesterday' : niceDate(j[2])));
+    return '<div class="job" data-j="' + esc(j[0]) + '"><div><div class="n">' + esc(j[0]) + (j[3] > 1 ? '<span class="pill w">' + j[3] + ' tabs</span>' : '') + (j[5] ? '<span class="pill w">Cancelled</span>' : '') + '</div>' +
+      (j[4] ? '<div class="p">' + esc(j[4]) + '</div>' : '') + '</div>' +
+      '<div class="d">' + esc(j[1]) + '<br>' + esc(when) + '</div></div>';
+  }).join('') || '<div class="card muted">' + (q ? 'No job matches. Check the spelling, or type the job number.' : 'No jobs found.') + '</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('.job'), function (el) { el.onclick = function () { openJob(el.getAttribute('data-j')); }; });
+  renderOutbox();
+}
+$('btOpen').onclick = function () {
+  var v = $('inJob').value.trim(), j = v.replace(/\D/g, '');
+  $('jobErr').textContent = '';
+  if (/^\d{5,6}$/.test(j) && /^[\d\s#-]+$/.test(v)) { openJob(j); return; }
+  var hits = document.querySelectorAll('#jobList .job');
+  if (hits.length === 1) { openJob(hits[0].getAttribute('data-j')); return; }
+  $('jobErr').textContent = hits.length ? 'Tap the job in the list below.' : 'Type a 5 or 6 digit job number, or part of the project name.';
+};
+$('inJob').oninput = function () { S.q = $('inJob').value; renderJobs(); };
+$('inJob').onkeydown = function (e) { if (e.key === 'Enter') $('btOpen').click(); };
+
+/* ---------- one job ---------- */
+/* A job opened before shows at once from this phone (BOM rows only, never the project name), then updates. */
+function saveJobCopy(d) {
+  var c = {};
+  Object.keys(d).forEach(function (k) { if (k !== 'project') c[k] = d[k]; });
+  store('job.' + d.job, c);
+  var keys = load('jobKeys', []).filter(function (x) { return String(x) !== String(d.job); });
+  keys.unshift(String(d.job));
+  keys.slice(12).forEach(function (x) { store('job.' + x, null); });
+  store('jobKeys', keys.slice(0, 12));
+}
+function projectOf(j) { var hit = S.jobs.filter(function (x) { return String(x[0]) === String(j); })[0]; return hit ? hit[4] || '' : ''; }
+function startJob(d) {
+  S.job = d; S.draft = load('draft.' + d.job, {}) || {};
+  S.tab = Object.keys(S.draft).length ? 'used' : 'bom';
+  renderJob(); show('sJob');
+}
+function openJob(j) {
+  $('jobErr').textContent = '';
+  var cached = load('job.' + j, null);
+  if (cached) { cached.project = projectOf(j); S.fresh = false; startJob(cached); }
+  else busy(true, 'Opening job ' + j + '...');
+  call('fbOpenJob', [S.token, j], function (data) {
+    busy(false); S.fresh = true;
+    saveJobCopy(data);
+    if (!cached) { startJob(data); return; }
+    if (!S.job || String(S.job.job) !== String(data.job) || $('sJob').classList.contains('hide')) return;
+    var same = JSON.stringify(cached.rows) === JSON.stringify(data.rows) && JSON.stringify(cached.mine || []) === JSON.stringify(data.mine || []) && !!cached.readOnly === !!data.readOnly;
+    S.job = data;
+    if (same) { var n = $('jobFresh'); if (n) n.textContent = ''; } else renderJob();
+  }, function (e) {
+    busy(false); S.fresh = true;
+    if (cached) { var n = $('jobFresh'); if (n) n.textContent = isNet(e) ? 'No signal: this is the copy saved on this phone. Apply is kept and sent when you have signal.' : String(e.message || e); return; }
+    $('jobErr').textContent = isNet(e) ? 'No signal. Try again when you have signal.' : String(e.message || e); show('sJobs');
+  });
+}
+/* After Apply or Undo, update the job on this phone so going back to it needs no new load. */
+function patchJob(job, results, at, undo) {
+  if (!S.job || String(S.job.job) !== String(job)) return;
+  var mine = S.job.mine || [];
+  (results || []).forEach(function (r) {
+    if (r.status !== 'saved' && r.status !== 'retry') return;
+    var row = rowOf(r.r); if (row) row[4] = r.qty;
+    var i = -1;
+    for (var k = 0; k < mine.length; k++) if (String(mine[k][1]) === String(r.r)) i = k;
+    if (undo) { if (i > -1) mine.splice(i, 1); }
+    else if (i > -1) mine[i] = [mine[i][0].concat([r.id]), r.r, mine[i][2], mine[i][3], mine[i][4], r.qty, 'Today ' + (at || '')];
+    else mine.push([[r.id], r.r, r.item, r.type, r.before, r.qty, 'Today ' + (at || '')]);
+  });
+  S.job.mine = mine;
+  saveJobCopy(S.job);
+}
+function backToJob(job) {
+  if (S.job && String(S.job.job) === String(job)) { S.tab = 'bom'; renderJob(); show('sJob'); } else openJob(job);
+}
+
+function renderJob() {
+  var j = S.job;
+  $('jobHead').innerHTML = '<div style="font-size:24px;font-weight:bold">Job ' + esc(j.job) + ' <span class="pill">' + esc(j.branch) + '</span>' +
+    (j.copies > 1 ? '<span class="pill w">' + j.copies + ' tabs</span>' : '') + '</div>' +
+    '<div>' + esc(j.project) + '</div><div class="muted">Start ' + esc(niceDate(j.start)) + (j.start ? ' (' + esc(j.start) + ')' : '') + ' &middot; ' + esc(j.fileName) + '</div>' +
+    (j.copies > 1 ? '<div class="err" style="font-weight:normal">This job has ' + j.copies + ' tabs. You are changing the one in ' + esc(j.fileName) + '. The office will be told.</div>' : '') +
+    (j.readOnly ? '<div class="err" style="font-weight:normal">' + (j.lost ? 'HubSpot shows this job as Closed Lost (cancelled), so it cannot be changed here. If it was installed, ask the office.' : 'Test mode: you can look at this job, but only test job 225109 can be changed until the app goes live.') + '</div>' : '') +
+    '<div class="muted" id="jobFresh">' + (S.fresh === false ? 'Checking for updates...' : '') + '</div>' +
+    '<a class="muted" id="aJobs" style="text-decoration:underline;cursor:pointer">&larr; Job list</a>';
+  $('aJobs').onclick = function () { show('sJobs'); renderJobs(); };
+  renderMine();
+  if (j.readOnly) S.tab = 'bom';
+  $('tUsed').classList.toggle('hide', !!j.readOnly); $('bar').classList.toggle('hide', !!j.readOnly);
+  $('tBom').classList.toggle('on', S.tab === 'bom'); $('tUsed').classList.toggle('on', S.tab === 'used');
+  $('pBom').classList.toggle('hide', S.tab !== 'bom'); $('pUsed').classList.toggle('hide', S.tab !== 'used'); $('usedHelp').classList.toggle('hide', S.tab !== 'used');
+  var hide = $('hideZero').checked, sec = null, a = [], b = [];
+  j.rows.forEach(function (r) {
+    var key = String(r[0]), d = S.draft[key], changed = d !== undefined && d !== '' && num(d) !== num(r[4]);
+    if (hide && !num(r[4]) && !changed) return;
+    if (r[1] !== sec) { sec = r[1]; var h = '<div class="sec-h">' + esc(sec || 'Items') + '</div>'; a.push(h); b.push(h); }
+    var nm = '<div class="nm"><div>' + esc(r[2]) + '</div><div class="ty">' + esc(r[3]) + '</div></div>';
+    a.push('<div class="it' + (num(r[4]) ? '' : ' zero') + '">' + nm + '<div class="q">' + esc(fmt(r[4])) + '</div></div>');
+    var dec = DEC_RE.test(r[2] + ' ' + r[3]) || num(r[4]) !== Math.floor(num(r[4]));
+    b.push('<div class="it' + (changed ? ' changed' : '') + '">' + nm + '<div class="was">BOM<br><b>' + esc(fmt(r[4])) + '</b></div>' +
+      '<input data-r="' + key + '" inputmode="' + (dec ? 'decimal' : 'numeric') + '" value="' + esc(d === undefined ? '' : d) + '" placeholder="' + esc(fmt(r[4])) + '"></div>');
+  });
+  $('pBom').innerHTML = a.join('') || '<div class="card muted">No rows.</div>';
+  $('pUsed').innerHTML = b.join('');
+  Array.prototype.forEach.call($('pUsed').querySelectorAll('input'), function (el) {
+    el.oninput = function () {
+      var v = el.value.replace(/[^\d.]/g, '');
+      if (v !== el.value) el.value = v;
+      if (v === '') delete S.draft[el.getAttribute('data-r')]; else S.draft[el.getAttribute('data-r')] = v;
+      store('draft.' + S.job.job, S.draft);
+      var row = rowOf(el.getAttribute('data-r'));
+      el.parentNode.classList.toggle('changed', v !== '' && num(v) !== num(row[4]));
+      updateBar();
+    };
+  });
+  updateBar();
+}
+function renderMine() {
+  var m = S.job.mine || [], box = $('mineBox');
+  box.classList.toggle('hide', !m.length);
+  if (!m.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="font-weight:bold;margin:4px 0">Your changes on this job</div>' + m.map(function (x, i) {
+    return '<div class="chg"><div>' + esc(x[2]) + (x[3] ? ' <span class="muted">(' + esc(x[3]) + ')</span>' : '') + '<br><b>' + esc(fmt(x[4])) + ' &rarr; ' + esc(fmt(x[5])) + '</b> <span class="muted">' + esc(x[6]) + '</span></div>' +
+      '<button class="sec" data-i="' + i + '">Undo</button></div>';
+  }).join('') + (m.length > 1 ? '<button class="sec" id="btUndoAll" style="width:100%;margin-top:10px">Undo all ' + m.length + ' of your changes</button>' : '');
+  Array.prototype.forEach.call(box.querySelectorAll('button[data-i]'), function (b) {
+    b.onclick = function () { var x = m[Number(b.getAttribute('data-i'))]; undoMine(S.job.job, x[0], x[2] + ' back to ' + fmt(x[4])); };
+  });
+  var all = $('btUndoAll');
+  if (all) all.onclick = function () { undoMine(S.job.job, [].concat.apply([], m.map(function (x) { return x[0]; })), m.length + ' rows back to the numbers before your changes'); };
+}
+function undoMine(job, ids, what) {
+  if (!ids.length || !confirm('Undo on job ' + job + ': ' + what + '?')) return;
+  doneBox('<div class="ok" style="font-size:21px">Undoing...</div><div class="muted">' + esc(what) + '</div>');
+  call('fbUndoMine', [S.token, { job: job, ids: ids, clientId: uuid() }], function (r) {
+    busy(false);
+    patchJob(job, r.results, r.at, true);
+    var ok = (r.results || []).filter(function (x) { return x.status === 'saved' || x.status === 'retry'; });
+    var bad = (r.results || []).filter(function (x) { return x.status !== 'saved' && x.status !== 'retry' && x.status !== 'same'; });
+    var html = ok.length ? '<div class="ok" style="font-size:21px">Undone' + (r.at ? ' at ' + esc(r.at) : '') + '</div>' +
+      ok.map(function (x) { return '<div class="chg">' + esc(x.item) + '<br><b>' + esc(fmt(x.before)) + ' &rarr; ' + esc(fmt(x.qty)) + '</b></div>'; }).join('') : '';
+    if (bad.length || (r.refused || []).length) html += '<div class="err" style="margin-top:14px">Not undone:</div>' +
+      bad.map(function (x) { return '<div class="chg">' + esc(x.item) + '<br><span class="err" style="font-weight:normal">' + esc(x.msg) + '</span></div>'; }).join('') +
+      (r.refused || []).map(function (t) { return '<div class="chg err" style="font-weight:normal">' + esc(t) + '</div>'; }).join('');
+    if (!html) html = '<div class="ok">Nothing to undo.</div>';
+    doneBox(html + '<button id="btReopen">Back to job ' + esc(job) + '</button>');
+    $('btReopen').onclick = function () { backToJob(job); };
+  }, function (e) { busy(false); doneBox('<div class="err">' + esc(isNet(e) ? 'No signal. Nothing was undone. Try Undo again when you have signal.' : String(e.message || e)) + '</div><button id="btReopen">Back to job ' + esc(job) + '</button>'); $('btReopen').onclick = function () { backToJob(job); }; });
+}
+function rowOf(r) { return S.job.rows.filter(function (x) { return String(x[0]) === String(r); })[0]; }
+function changes() {
+  var out = [];
+  Object.keys(S.draft).forEach(function (k) {
+    var row = rowOf(k), v = S.draft[k];
+    if (!row || v === '' || num(v) === num(row[4])) return;
+    out.push({ r: row[0], item: row[2], type: row[3], seen: row[4], qty: v, sec: row[1] });
+  });
+  return out;
+}
+function updateBar() {
+  var n = changes().length;
+  $('btReview').disabled = !n;
+  $('btReview').textContent = n ? 'Check and apply (' + n + ' change' + (n === 1 ? '' : 's') + ')' : 'Check and apply';
+  $('btExact').classList.toggle('hide', !!n);
+  $('tUsed').textContent = 'What I used' + (n ? ' (' + n + ')' : '');
+}
+$('tBom').onclick = function () { S.tab = 'bom'; renderJob(); };
+$('tUsed').onclick = function () { S.tab = 'used'; renderJob(); };
+$('hideZero').onchange = renderJob;
+
+/* ---------- check and apply ---------- */
+function bigJump(seen, q) { seen = num(seen); q = num(q); if (seen <= 0) return q >= 50; return (q >= seen * 3 && q - seen >= 5) || q >= seen * 10; }
+$('btReview').onclick = function () {
+  var ch = changes(), bad = [];
+  ch.forEach(function (c) {
+    if (!/^\d+(\.\d+)?$/.test(String(c.qty))) bad.push(c.item + ': numbers only');
+    else if (num(c.qty) !== Math.floor(num(c.qty)) && !(DEC_RE.test(c.item + ' ' + c.type) || num(c.seen) !== Math.floor(num(c.seen)))) bad.push(c.item + ': whole numbers only');
+  });
+  $('revErr').textContent = bad.join('. ');
+  $('revSub').textContent = 'Job ' + S.job.job + ': ' + ch.length + ' change' + (ch.length === 1 ? '' : 's') + '. Every other row keeps the BOM number.';
+  $('revList').innerHTML = ch.map(function (c, i) {
+    var big = bigJump(c.seen, c.qty);
+    return '<div class="chg"><div>' + esc(c.item) + (c.type ? ' <span class="muted">(' + esc(c.type) + ')</span>' : '') + '</div><b>' + esc(fmt(c.seen)) + ' &rarr; ' + esc(fmt(c.qty)) + '</b>' +
+      (big ? '<div class="big"><label style="display:inline;font-weight:bold"><input type="checkbox" class="bigOk" data-i="' + i + '"> That is a big jump. Tick to confirm ' + esc(fmt(c.qty)) + ' is right.</label></div>' : '') + '</div>';
+  }).join('');
+  $('btApply').disabled = !!bad.length;
+  $('mReview').classList.remove('hide');
+};
+$('btRevBack').onclick = function () { $('mReview').classList.add('hide'); };
+$('btApply').onclick = function () {
+  var unticked = Array.prototype.filter.call(document.querySelectorAll('.bigOk'), function (x) { return !x.checked; });
+  if (unticked.length) { $('revErr').textContent = 'Tick the box under each big jump, or go back and fix it.'; return; }
+  $('mReview').classList.add('hide');
+  sendApply({ job: S.job.job, clientId: uuid(), oldOk: false, changes: changes().map(function (c) { return { r: c.r, item: c.item, type: c.type, seen: c.seen, qty: c.qty }; }) });
+};
+
+function sendApply(req) {
+  addOutbox(req);
+  S.waiting = req.clientId;
+  S.inflight[req.clientId] = 1;
+  doneBox('<div class="ok" style="font-size:21px">Saving to the BOM...</div>' + req.changes.map(function (c) {
+    return '<div class="chg">' + esc(c.item) + (c.type ? ' <span class="muted">(' + esc(c.type) + ')</span>' : '') + '<br><b>' + esc(fmt(c.seen)) + ' &rarr; ' + esc(fmt(c.qty)) + '</b></div>';
+  }).join('') + '<p class="muted">This takes a few seconds. Your numbers are kept on this phone until the BOM has them.</p>');
+  var here = function () { return S.waiting === req.clientId && !$('sDone').classList.contains('hide'); };
+  call('fbApply', [S.token, req], function (res) {
+    busy(false); delete S.inflight[req.clientId];
+    if (res.needOldOk) {
+      dropOutbox(req.clientId);
+      if (confirm(res.msg)) { req.oldOk = true; sendApply(req); } else if (here()) backToJob(req.job);
+      return;
+    }
+    dropOutbox(req.clientId);
+    patchJob(req.job, res.results, res.at, false);
+    if (here()) showResult(req, res); else toast('Job ' + req.job + ': saved to the BOM.');
+  }, function (e) {
+    busy(false); delete S.inflight[req.clientId];
+    if (isNet(e)) { if (here()) doneBox('<div class="ok" style="font-size:20px">Saved on this phone</div><p>No signal right now. Your numbers will be sent to the BOM as soon as you have signal. Keep this page open, or open it again later.</p>'); }
+    else { dropOutbox(req.clientId); if (here()) doneBox('<div class="err">' + esc(String(e.message || e)) + '</div><button id="btReopen">Back to job ' + esc(req.job) + '</button>'); var b = $('btReopen'); if (b) b.onclick = function () { backToJob(req.job); }; }
+  });
+}
+
+function showResult(req, res) {
+  var saved = res.results.filter(function (r) { return r.status === 'saved' || r.status === 'retry'; });
+  var problems = res.results.filter(function (r) { return r.status !== 'saved' && r.status !== 'retry' && r.status !== 'same'; });
+  var html = '';
+  if (saved.length) html += '<div class="ok" style="font-size:21px">Saved to the BOM' + (res.at ? ' at ' + esc(res.at) : '') + '</div>' +
+    (res.retry ? '<p class="muted">Google was slow, so the BOM will finish updating within 5 minutes. Nothing more to do.</p>' : '') +
+    saved.map(function (r) { return '<div class="chg">' + esc(r.item) + (r.type ? ' <span class="muted">(' + esc(r.type) + ')</span>' : '') + '<br><b>' + esc(fmt(r.before)) + ' &rarr; ' + esc(fmt(r.qty)) + '</b></div>'; }).join('');
+  else if (!problems.length) html += '<div class="ok">Nothing to change. Every number matched the BOM.</div>';
+  if (problems.length) html += '<div class="err" style="margin-top:14px">' + problems.length + ' row' + (problems.length === 1 ? ' was' : 's were') + ' not saved:</div>' +
+    problems.map(function (r) { return '<div class="chg">' + esc(r.item) + '<br><span class="err" style="font-weight:normal">' + esc(r.msg) + '</span></div>'; }).join('');
+  var keep = {};
+  problems.forEach(function (p) { if (S.draft[String(p.r)] !== undefined) keep[String(p.r)] = S.draft[String(p.r)]; });
+  S.draft = keep; store('draft.' + req.job, Object.keys(keep).length ? keep : null);
+  var ids = saved.map(function (r) { return r.id; }).filter(Boolean);
+  doneBox(html + '<button id="btBackJob">Back to job ' + esc(req.job) + '</button>' + (ids.length ? '<button class="sec" id="btUndoApply">Undo this Apply</button>' : '') +
+    (problems.length ? '<button class="sec" id="btReopen">Open the job again</button>' : ''));
+  $('btBackJob').onclick = function () { backToJob(req.job); };
+  var b = $('btReopen'); if (b) b.onclick = function () { openJob(req.job); };
+  var u = $('btUndoApply'); if (u) u.onclick = function () { undoMine(req.job, ids, saved.length + ' row' + (saved.length === 1 ? '' : 's') + ' back to the BOM numbers before this Apply'); };
+}
+function doneBox(html) { $('doneBox').innerHTML = html; show('sDone'); }
+$('btBack').onclick = function () { show('sJobs'); renderJobs(); };
+
+$('btExact').onclick = function () {
+  if (!confirm('Record that your crew used exactly what this BOM says for job ' + S.job.job + '?')) return;
+  busy(true, 'Saving...');
+  call('fbConfirmExact', [S.token, S.job.job], function (r) {
+    busy(false); doneBox('<div class="ok" style="font-size:21px">Recorded at ' + esc(r.at) + '</div><p>Thanks. Job ' + esc(S.job.job) + ' is marked as used exactly as the BOM.</p>');
+  }, function (e) { busy(false); toast(isNet(e) ? 'No signal. Try again when you have signal.' : String(e.message || e)); });
+};
+
+/* ---------- no signal: keep and resend ---------- */
+function addOutbox(req) { var o = load('outbox', []); if (!o.some(function (x) { return x.clientId === req.clientId; })) o.push(req); store('outbox', o); }
+function dropOutbox(id) { store('outbox', load('outbox', []).filter(function (x) { return x.clientId !== id; })); renderOutbox(); }
+function renderOutbox() {
+  var o = load('outbox', []).filter(function (x) { return !S.inflight[x.clientId]; });
+  $('outboxNote').classList.toggle('hide', !o.length);
+  $('outboxNote').innerHTML = o.length ? '<b>' + o.length + ' apply waiting for signal</b> (' + o.map(function (x) { return 'job ' + esc(x.job); }).join(', ') + '). It is sent automatically.' : '';
+}
+function flushOutbox() {
+  var o = load('outbox', []);
+  if (!o.length || !S.token) return;
+  o.forEach(function (req) {
+    if (S.inflight[req.clientId]) return;
+    S.inflight[req.clientId] = 1;
+    call('fbApply', [S.token, req], function (res) { delete S.inflight[req.clientId]; dropOutbox(req.clientId); patchJob(req.job, res.results, res.at, false); var bad = (res.results || []).filter(function (r) { return r.status !== 'saved' && r.status !== 'retry' && r.status !== 'same'; }).length; if (res.saved && !bad) { store('draft.' + req.job, null); toast('Job ' + req.job + ': sent to the BOM.'); } else if (bad) { toast('Job ' + req.job + ': ' + bad + ' row(s) not saved. Open the job again.'); } }, function () { delete S.inflight[req.clientId]; });
+  });
+}
+window.addEventListener('online', flushOutbox);
+setInterval(flushOutbox, 60000);
+
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/google/.test(location.hostname)) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
+boot();
+</script>
+</body>
+</html>
