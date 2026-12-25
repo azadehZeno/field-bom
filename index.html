@@ -189,29 +189,34 @@ function call(fn, args, ok, fail) {
 function header() {
   if (S.token) $('hRight').innerHTML = esc(S.name) + ' &middot; <a id="aOut">Sign out</a>';
   else $('hRight').innerHTML = '';
-  var a = $('aOut'); if (a) a.onclick = function () { if (confirm('Sign out of this phone?')) signOut(false); };
+  var a = $('aOut'); if (a) a.onclick = function () { var w = load('outbox', []).length; if (confirm(w ? w + ' apply still waiting for signal will be lost. Sign out anyway?' : 'Sign out of this phone?')) signOut(false); };
 }
 
 function signOut(expired) {
+  // v11: signing out on purpose clears this person's typed and waiting numbers, so the next person on this phone never
+  // sends them under their own name. A sign-in that ran out keeps them for the same person.
+  if (!expired) { mineOnly(function () { return false; }); clearDrafts(); }
   S.token = ''; store('token', null); store('name', null); header(); show('sSign'); busy(false); loadNames();
   if (expired) $('signErr').textContent = 'Please sign in again.';
 }
 
 /* ---------- boot ---------- */
-function boot() {
+function boot(signed) {
   S.token = load('token', ''); S.name = load('name', '');
   var cached = load('jobs', null);
   header();
   if (!S.token) { show('sSign'); loadNames(); return; }
   if (cached) { S.jobs = cached.jobs; S.today = cached.today; renderJobs(); show('sJobs'); } else { show('sJobs'); $('listNote').textContent = 'Loading jobs...'; }
-  call('fbBoot', [S.token], function (b) {
+  var got = function (b) {
     $('foot').textContent = b.version + (b.mode === 'TEST' ? ' · TEST MODE: changes go to a test copy only' : '');
     if (b.signin) { signOut(true); return; }
     S.name = b.name; store('name', b.name); header();
     S.jobs = b.jobs; S.today = b.today;
     store('jobs', { jobs: b.jobs.map(function (j) { return j.slice(0, 4); }), today: b.today });
     renderJobs(); flushOutbox();
-  }, function (e) { $('listNote').textContent = isNet(e) ? 'No signal. Showing the last job list on this phone.' : String(e.message || e); });
+  };
+  if (signed && signed.jobs) { got(signed); return; }
+  call('fbBoot', [S.token], got, function (e) { $('listNote').textContent = isNet(e) ? 'No signal. Showing the last job list on this phone.' : String(e.message || e); });
 }
 
 /* ---------- sign in ---------- */
@@ -239,7 +244,7 @@ $('btSign').onclick = function () {
     busy(false);
     if (!r.ok) { $('signErr').textContent = r.msg; $('inPin').value = ''; return; }
     S.token = r.token; S.name = r.name; store('token', r.token); store('name', r.name); store('lastName', n);
-    $('inPin').value = ''; boot();
+    $('inPin').value = ''; boot(r.boot);
   }, function (e) { busy(false); $('signErr').textContent = isNet(e) ? 'No signal. Try again when you have signal.' : String(e.message || e); });
 };
 $('inPin').onkeydown = function (e) { if (e.key === 'Enter') $('btSign').click(); };
@@ -295,6 +300,7 @@ function saveJobCopy(d) {
 function projectOf(j) { var hit = S.jobs.filter(function (x) { return String(x[0]) === String(j); })[0]; return hit ? hit[4] || '' : ''; }
 function startJob(d) {
   S.job = d; S.draft = load('draft.' + d.job, {}) || {};
+  rekeyDraft(d);
   S.tab = Object.keys(S.draft).length ? 'used' : 'bom';
   renderJob(); show('sJob');
 }
@@ -310,7 +316,7 @@ function openJob(j) {
     if (!S.job || String(S.job.job) !== String(data.job) || $('sJob').classList.contains('hide')) return;
     var same = JSON.stringify(cached.rows) === JSON.stringify(data.rows) && JSON.stringify(cached.mine || []) === JSON.stringify(data.mine || []) && !!cached.readOnly === !!data.readOnly;
     S.job = data;
-    if (same) { var n = $('jobFresh'); if (n) n.textContent = ''; } else renderJob();
+    if (same) { var n = $('jobFresh'); if (n) n.textContent = ''; } else { rekeyDraft(data); renderJob(); }
   }, function (e) {
     busy(false); S.fresh = true;
     if (cached) { var n = $('jobFresh'); if (n) n.textContent = isNet(e) ? 'No signal: this is the copy saved on this phone. Apply is kept and sent when you have signal.' : String(e.message || e); return; }
@@ -354,7 +360,7 @@ function renderJob() {
   $('pBom').classList.toggle('hide', S.tab !== 'bom'); $('pUsed').classList.toggle('hide', S.tab !== 'used'); $('usedHelp').classList.toggle('hide', S.tab !== 'used');
   var hide = $('hideZero').checked, sec = null, a = [], b = [];
   j.rows.forEach(function (r) {
-    var key = String(r[0]), d = S.draft[key], changed = d !== undefined && d !== '' && num(d) !== num(r[4]);
+    var key = String(r[0]), d = dv(S.draft[key]), changed = d !== undefined && d !== '' && num(d) !== num(r[4]);
     if (hide && !num(r[4]) && !changed) return;
     if (r[1] !== sec) { sec = r[1]; var h = '<div class="sec-h">' + esc(sec || 'Items') + '</div>'; a.push(h); b.push(h); }
     var nm = '<div class="nm"><div>' + esc(r[2]) + '</div><div class="ty">' + esc(r[3]) + '</div></div>';
@@ -369,9 +375,9 @@ function renderJob() {
     el.oninput = function () {
       var v = el.value.replace(/[^\d.]/g, '');
       if (v !== el.value) el.value = v;
-      if (v === '') delete S.draft[el.getAttribute('data-r')]; else S.draft[el.getAttribute('data-r')] = v;
-      store('draft.' + S.job.job, S.draft);
       var row = rowOf(el.getAttribute('data-r'));
+      if (v === '') delete S.draft[el.getAttribute('data-r')]; else S.draft[el.getAttribute('data-r')] = { v: v, it: itemKey(row) };
+      store('draft.' + S.job.job, S.draft);
       el.parentNode.classList.toggle('changed', v !== '' && num(v) !== num(row[4]));
       updateBar();
     };
@@ -410,11 +416,25 @@ function undoMine(job, ids, what) {
     $('btReopen').onclick = function () { backToJob(job); };
   }, function (e) { busy(false); doneBox('<div class="err">' + esc(isNet(e) ? 'No signal. Nothing was undone. Try Undo again when you have signal.' : String(e.message || e)) + '</div><button id="btReopen">Back to job ' + esc(job) + '</button>'); $('btReopen').onclick = function () { backToJob(job); }; });
 }
+function itemKey(row) { return row ? String(row[2]).trim().toLowerCase() + '|' + String(row[3]).trim().toLowerCase() : ''; }
+function dv(d) { return d && typeof d === 'object' ? d.v : d; }
+/* v11: each typed number remembers its item; when the job opens again it goes to the row that now holds that item. */
+function rekeyDraft(job) {
+  var at = {}, out = {}, lost = [];
+  job.rows.forEach(function (r) { var k = itemKey(r); at[k] = at[k] === undefined ? String(r[0]) : null; });
+  Object.keys(S.draft).forEach(function (k) {
+    var d = S.draft[k];
+    if (d && typeof d === 'object') { var nk = at[d.it]; if (nk) out[nk] = d; else lost.push(d.it.split('|')[0]); }
+    else { var row = job.rows.filter(function (x) { return String(x[0]) === String(k); })[0]; if (row) out[k] = { v: d, it: itemKey(row) }; }
+  });
+  S.draft = out; store('draft.' + job.job, Object.keys(out).length ? out : null);
+  if (lost.length) toast('The BOM changed, so the number you typed for ' + lost.join(', ') + ' was cleared. Type it again if needed.');
+}
 function rowOf(r) { return S.job.rows.filter(function (x) { return String(x[0]) === String(r); })[0]; }
 function changes() {
   var out = [];
   Object.keys(S.draft).forEach(function (k) {
-    var row = rowOf(k), v = S.draft[k];
+    var row = rowOf(k), v = dv(S.draft[k]);
     if (!row || v === '' || num(v) === num(row[4])) return;
     out.push({ r: row[0], item: row[2], type: row[3], seen: row[4], qty: v, sec: row[1] });
   });
@@ -514,7 +534,9 @@ $('btExact').onclick = function () {
 };
 
 /* ---------- no signal: keep and resend ---------- */
-function addOutbox(req) { var o = load('outbox', []); if (!o.some(function (x) { return x.clientId === req.clientId; })) o.push(req); store('outbox', o); }
+function addOutbox(req) { var o = load('outbox', []); if (!o.some(function (x) { return x.clientId === req.clientId; })) { req.who = S.name; o.push(req); } store('outbox', o); }
+function mineOnly(keep) { store('outbox', load('outbox', []).filter(keep)); renderOutbox(); }
+function clearDrafts() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('fb.draft.') === 0) localStorage.removeItem(k); }); } catch (e) {} S.draft = {}; }
 function dropOutbox(id) { store('outbox', load('outbox', []).filter(function (x) { return x.clientId !== id; })); renderOutbox(); }
 function renderOutbox() {
   var o = load('outbox', []).filter(function (x) { return !S.inflight[x.clientId]; });
@@ -526,8 +548,22 @@ function flushOutbox() {
   if (!o.length || !S.token) return;
   o.forEach(function (req) {
     if (S.inflight[req.clientId]) return;
+    /* v11: only the person who pressed Apply sends it */
+    if (req.who && req.who !== S.name) return;
     S.inflight[req.clientId] = 1;
-    call('fbApply', [S.token, req], function (res) { delete S.inflight[req.clientId]; dropOutbox(req.clientId); patchJob(req.job, res.results, res.at, false); var bad = (res.results || []).filter(function (r) { return r.status !== 'saved' && r.status !== 'retry' && r.status !== 'same'; }).length; if (res.saved && !bad) { store('draft.' + req.job, null); toast('Job ' + req.job + ': sent to the BOM.'); } else if (bad) { toast('Job ' + req.job + ': ' + bad + ' row(s) not saved. Open the job again.'); } }, function () { delete S.inflight[req.clientId]; });
+    call('fbApply', [S.token, req], function (res) {
+      delete S.inflight[req.clientId]; dropOutbox(req.clientId);
+      if (res.needOldOk) { toast('Job ' + req.job + ' started more than 90 days ago. Open it and press Apply again to confirm. Your numbers are kept.'); return; }
+      patchJob(req.job, res.results, res.at, false);
+      var bad = (res.results || []).filter(function (r) { return r.status !== 'saved' && r.status !== 'retry' && r.status !== 'same'; }).length;
+      if (res.saved && !bad) { store('draft.' + req.job, null); toast('Job ' + req.job + ': sent to the BOM.'); } else if (bad) { toast('Job ' + req.job + ': ' + bad + ' row(s) not saved. Open the job again.'); }
+    }, function (e) {
+      delete S.inflight[req.clientId];
+      /* no signal or busy: try again next minute */
+      if (isNet(e) || /busy right now/i.test(String(e && e.message))) return;
+      dropOutbox(req.clientId);
+      toast('Job ' + req.job + ': not sent. ' + String(e && e.message || e) + ' Your numbers are kept on the job.');
+    });
   });
 }
 window.addEventListener('online', flushOutbox);
